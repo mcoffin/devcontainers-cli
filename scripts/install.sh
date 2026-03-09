@@ -460,6 +460,50 @@ WRAPPER_EOF
     chmod +x "$wrapper"
 }
 
+# Install shell completions
+install_completions() {
+    cli_pkg="$INSTALL_PREFIX/cli/current/package"
+    completions_src="$cli_pkg/completions"
+
+    if [ ! -d "$completions_src" ]; then
+        warn "Completion scripts not found in package (skipping)"
+        return
+    fi
+
+    say "Installing shell completions..."
+
+    shell_name=$(basename "${SHELL:-/bin/sh}")
+
+    case "$shell_name" in
+        bash)
+            # User-level bash completions
+            bash_completion_dir="$HOME/.bash_completion.d"
+            mkdir -p "$bash_completion_dir"
+            cp "$completions_src/devcontainer.bash" "$bash_completion_dir/devcontainer"
+            say "Bash completions installed to: $bash_completion_dir/devcontainer"
+            ;;
+        zsh)
+            # User-level zsh completions (common fpath locations)
+            zsh_completion_dir="$HOME/.zsh/completions"
+            mkdir -p "$zsh_completion_dir"
+            cp "$completions_src/_devcontainer" "$zsh_completion_dir/_devcontainer"
+            say "Zsh completions installed to: $zsh_completion_dir/_devcontainer"
+            ;;
+        *)
+            # Install both for flexibility
+            bash_completion_dir="$HOME/.bash_completion.d"
+            mkdir -p "$bash_completion_dir"
+            cp "$completions_src/devcontainer.bash" "$bash_completion_dir/devcontainer"
+
+            zsh_completion_dir="$HOME/.zsh/completions"
+            mkdir -p "$zsh_completion_dir"
+            cp "$completions_src/_devcontainer" "$zsh_completion_dir/_devcontainer"
+
+            say "Shell completions installed (bash + zsh)"
+            ;;
+    esac
+}
+
 # Verify installation
 verify_installation() {
     say "Verifying installation..."
@@ -556,6 +600,7 @@ do_update() {
 
     # Recreate wrapper in case it changed
     create_wrapper
+    install_completions
     verify_installation
 }
 
@@ -621,6 +666,29 @@ print_instructions() {
             ;;
     esac
 
+    # Shell completion hints
+    shell_name=$(basename "${SHELL:-/bin/sh}")
+    echo ""
+    say "Shell completions:"
+    case "$shell_name" in
+        bash)
+            echo "  Bash completions are installed. To activate in your current session:"
+            echo "    source ~/.bash_completion.d/devcontainer"
+            echo "  Or add to ~/.bashrc to load on every new shell:"
+            echo "    source ~/.bash_completion.d/devcontainer"
+            ;;
+        zsh)
+            echo "  Zsh completions are installed. To activate:"
+            echo "  Add to ~/.zshrc (before compinit):"
+            echo "    fpath=(~/.zsh/completions \$fpath)"
+            echo "  Then reload: source ~/.zshrc"
+            ;;
+        *)
+            echo "  Bash:  source ~/.bash_completion.d/devcontainer"
+            echo "  Zsh:   add 'fpath=(~/.zsh/completions \$fpath)' to ~/.zshrc (before compinit)"
+            ;;
+    esac
+
     echo ""
     say "To update:"
     echo "  curl -fsSL https://raw.githubusercontent.com/devcontainers/cli/main/scripts/install.sh | sh -s -- --update"
@@ -665,6 +733,7 @@ main() {
     install_node
     install_cli
     create_wrapper
+    install_completions
     verify_installation
     print_instructions
 }

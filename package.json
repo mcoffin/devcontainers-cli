@@ -18,7 +18,8 @@
 		"node": ">=20.0.0"
 	},
 	"scripts": {
-		"compile": "npm-run-all clean-dist compile-dev",
+		"generate-completions": "node scripts/extract-cli-data.js && node scripts/generate-bash-completions.js && node scripts/generate-zsh-completions.js",
+		"compile": "npm-run-all clean-dist compile-dev generate-completions",
 		"watch": "npm-run-all clean-dist compile-watch",
 		"package": "npm-run-all clean-dist compile-prod store-packagejson patch-packagejson npm-pack restore-packagejson",
 		"store-packagejson": "copyfiles package.json build-tmp/",
